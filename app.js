@@ -1,6 +1,6 @@
 ﻿const SUPABASE_URL = "https://wgbpduebxldkpumjranl.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_TArsE_uHautJHg2QXj1f5g_qAOMemCA";
-const DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzi2BbOOi-t6fwJ9HkP1yfdWy3-bUUJxBfC6SfnbCmjCZYzdWnJqeUOXRxX9f2rhuv2Sw/exec";
+const DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxgxoXjmWZd5RkAJylkmFt9VBA6aho_ypIcYHpQBzwG3_LWULahipDwVKpKmQczjx3MiA/exec";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
