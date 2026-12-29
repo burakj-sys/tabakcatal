@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TabakÇatal | Menü & Fiyat Listesi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <!-- Her açılış ve yenilemede çalışan animasyon -->
+  <!-- Açılış Animasyonu -->
   <div id="splash" class="splash">
     <div class="splash-inner">
       <div class="splash-ring"></div>
@@ -24,6 +25,7 @@
     <nav class="nav-links">
       <a href="#menu">Menü</a>
       <a href="#iletisim">İletişim</a>
+      <button id="openQrBtn" class="btn-small">Menü QR</button>
       <button id="openAdminBtn" class="btn-outline">Yönetici Girişi</button>
     </nav>
   </header>
@@ -31,7 +33,8 @@
   <section class="hero">
     <span class="hero-tag">tabakcatal.com • Güncel Menü</span>
     <h2>Her tabakta özen,<br />her çatalda sıcaklık.</h2>
-    <p>Fiyat listemizi incele, ürünlerin altındaki kullanıcı yorumlarını oku veya kendi yorumunu paylaş.</p>
+    <p>Fiyat listemizi incele, beğendiğin yemeklere kalp bırak veya yorumunu paylaş.</p>
+    <button id="heroQrBtn" class="btn-primary hero-cta">QR Menü Kodunu Göster</button>
   </section>
 
   <main id="menu" class="container">
@@ -39,15 +42,15 @@
     <div id="menuGrid" class="grid"></div>
   </main>
 
-  <!-- İletişim Bölümü -->
+  <!-- İletişim -->
   <section id="iletisim" class="container contact-section">
     <div class="contact-card">
       <h3>İletişim</h3>
       <p class="muted">Sipariş, öneri veya masa rezervasyonu için bize ulaşabilirsiniz.</p>
       <div class="contact-grid">
-        <div><strong>Adres</strong><span>Örnek Mahallesi, Lezzet Cad. No: 14, Konya</span></div>
-        <div><strong>Telefon</strong><span>0 (555) 000 00 00</span></div>
-        <div><strong>E-posta</strong><span>iletisim@tabakcatal.com</span></div>
+        <div><strong>Adres</strong><span>Seyran Mahallesi, Muzaffer Tutar Caddesi, Ermenek KYK Öğrenci Yurdu, 70400 Ermenek / Karaman</span></div>
+        <div><strong>Telefon</strong><span>112</span></div>
+        <div><strong>E-posta</strong><span>melike@gmail.com</span></div>
         <div><strong>Çalışma Saatleri</strong><span>Her gün 09:00 – 23:00</span></div>
       </div>
     </div>
@@ -56,6 +59,18 @@
   <footer class="footer">
     <p>© 2026 TabakÇatal (tabakcatal.com) — Web Programlama Ödevi</p>
   </footer>
+
+  <!-- Sınırsız QR Menü Modalı -->
+  <div id="qrModal" class="modal hidden">
+    <div class="modal-card qr-card">
+      <button class="close-btn" data-close="qrModal">×</button>
+      <h3>TabakÇatal QR Menü</h3>
+      <p class="muted">Telefon kamerasıyla okutulduğunda doğrudan menü açılır. Süresiz ve ücretsiz çalışır.</p>
+      <div id="qrBox" class="qr-box"></div>
+      <p id="qrUrlText" class="qr-url"></p>
+      <button id="downloadQrBtn" class="btn-primary">QR Kodunu İndir</button>
+    </div>
+  </div>
 
   <!-- Yorumlar Modalı -->
   <div id="commentModal" class="modal hidden">
@@ -79,13 +94,15 @@
     </div>
   </div>
 
-  <!-- Yönetici Girişi & Panel Modalı -->
+  <!-- Yönetici Girişi & Gelişmiş Panel -->
   <div id="adminModal" class="modal hidden">
-    <div class="modal-card">
+    <div class="modal-card admin-modal-card">
       <button class="close-btn" data-close="adminModal">×</button>
 
       <div id="adminLoginView">
-        <h3>TabakÇatal Yönetici Girişi</h3>
+        <div class="login-badge">Yönetici Alanı</div>
+        <h3>TabakÇatal Giriş</h3>
+        <p class="muted">Menü, fotoğraf ve yorumları yönetmek için giriş yap.</p>
         <form id="loginForm" class="form-stack">
           <input type="text" id="loginUser" placeholder="Kullanıcı adı (melike.com)" required />
           <input type="password" id="loginPass" placeholder="Şifre" required />
@@ -96,29 +113,53 @@
 
       <div id="adminPanelView" class="hidden">
         <div class="panel-head">
-          <h3>Yönetim Paneli (Melike)</h3>
-          <button id="logoutBtn" class="btn-small">Çıkış</button>
+          <div>
+            <h3>Melike Yönetim Paneli</h3>
+            <p class="muted">tabakcatal.com • Anlık senkron</p>
+          </div>
+          <div class="panel-actions">
+            <button id="panelQrBtn" class="btn-small" type="button">Menü QR</button>
+            <button id="logoutBtn" class="btn-small" type="button">Çıkış</button>
+          </div>
         </div>
 
-        <form id="categoryForm" class="form-row">
-          <input type="text" id="newCategoryName" placeholder="Yeni kategori adı" required />
-          <button type="submit" class="btn-primary">Ekle</button>
-        </form>
+        <div class="stats-row">
+          <div class="stat-box"><span id="statProducts">0</span><small>Ürün</small></div>
+          <div class="stat-box"><span id="statCategories">0</span><small>Kategori</small></div>
+          <div class="stat-box"><span id="statLikes">0</span><small>Beğeni</small></div>
+        </div>
 
-        <hr class="sep" />
+        <div class="panel-section">
+          <h4>Yeni Kategori Ekle</h4>
+          <form id="categoryForm" class="form-row">
+            <input type="text" id="newCategoryName" placeholder="Örn: Kahvaltılar" required />
+            <button type="submit" class="btn-primary">Ekle</button>
+          </form>
+        </div>
 
-        <form id="productForm" class="form-stack">
+        <div class="panel-section">
           <h4>Yeni Ürün Ekle</h4>
-          <select id="productCategory" required></select>
-          <input type="text" id="productName" placeholder="Ürün adı" required />
-          <input type="number" id="productPrice" step="0.01" placeholder="Fiyat (TL)" required />
-          <textarea id="productDesc" rows="2" placeholder="Kısa açıklama"></textarea>
-          <label class="file-label">Fotoğraf (sıkıştırılıp anında Google Drive'a kaydedilir):
-            <input type="file" id="productPhoto" accept="image/*" />
-          </label>
-          <button type="submit" id="saveProductBtn" class="btn-primary">Ürünü Kaydet</button>
-          <p id="adminStatus" class="muted"></p>
-        </form>
+          <form id="productForm" class="form-stack">
+            <div class="two-col">
+              <select id="productCategory" required></select>
+              <input type="number" id="productPrice" step="0.01" placeholder="Fiyat (TL)" required />
+            </div>
+            <input type="text" id="productName" placeholder="Ürün adı" required />
+            <textarea id="productDesc" rows="2" placeholder="Kısa açıklama"></textarea>
+            <label class="file-drop">
+              <span>Fotoğraf Seç (otomatik Drive'a kaydedilir)</span>
+              <input type="file" id="productPhoto" accept="image/*" />
+            </label>
+            <img id="photoPreview" class="photo-preview hidden" alt="Önizleme" />
+            <button type="submit" id="saveProductBtn" class="btn-primary">Ürünü Kaydet</button>
+            <p id="adminStatus" class="status-text"></p>
+          </form>
+        </div>
+
+        <div class="panel-section">
+          <h4>Mevcut Ürünler</h4>
+          <div id="adminProductList" class="admin-list"></div>
+        </div>
       </div>
     </div>
   </div>
