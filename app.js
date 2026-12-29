@@ -1,0 +1,239 @@
+﻿const SUPABASE_URL = "https://wgbpduebxldkpumjranl.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_TArsE_uHautJHg2QXj1f5g_qAOMemCA";
+const DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzi2BbOOi-t6fwJ9HkP1yfdWy3-bUUJxBfC6SfnbCmjCZYzdWnJqeUOXRxX9f2rhuv2Sw/exec";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let categories = [];
+let products = [];
+let selectedCategory = "all";
+let currentProductId = null;
+let adminCreds = JSON.parse(sessionStorage.getItem("tabakcatal_admin") || "null");
+
+const $ = (id) => document.getElementById(id);
+const openModal = (id) => $(id).classList.remove("hidden");
+const closeModal = (id) => $(id).classList.add("hidden");
+
+document.querySelectorAll("[data-close]").forEach((btn) => {
+  btn.addEventListener("click", () => closeModal(btn.dataset.close));
+});
+
+// Fotoğrafı küçültüp hızlıca sıkıştır (Drive kotası ve hız için)
+function compressImage(file, maxWidth = 700, quality = 0.68) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality).split(",")[1]);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// Google Apps Script CORS uyumlu anında Drive yükleme
+async function uploadToDrive(file) {
+  if (!file || !DRIVE_SCRIPT_URL) return "";
+  const base64 = await compressImage(file);
+  const res = await fetch(DRIVE_SCRIPT_URL, {
+    method: "POST",
+    redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      base64,
+      mimeType: "image/jpeg",
+      fileName: file.name.replace(/\.[^.]+$/, "") + ".jpg"
+    })
+  });
+  const text = await res.text();
+  const json = JSON.parse(text);
+  if (!json.ok) throw new Error(json.error || "Drive yükleme hatası");
+  return json.url;
+}
+
+async function loadMenu() {
+  const [catRes, prodRes] = await Promise.all([
+    db.from("kategoriler").select("*").order("sira").order("id"),
+    db.from("urunler").select("*").order("id", { ascending: false })
+  ]);
+  categories = catRes.data || [];
+  products = prodRes.data || [];
+  renderTabs();
+  renderMenu();
+  renderCategorySelect();
+}
+
+function renderTabs() {
+  const tabs = $("categoryTabs");
+  tabs.innerHTML = `<button class="tab ${selectedCategory === "all" ? "active" : ""}" data-cat="all">Tümü</button>` +
+    categories.map((c) => `<button class="tab ${selectedCategory == c.id ? "active" : ""}" data-cat="${c.id}">${c.ad}</button>`).join("");
+  tabs.querySelectorAll(".tab").forEach((b) => {
+    b.onclick = () => { selectedCategory = b.dataset.cat; renderTabs(); renderMenu(); };
+  });
+}
+
+function renderMenu() {
+  const list = selectedCategory === "all" ? products : products.filter((p) => p.kategori_id == selectedCategory);
+  if (!list.length) {
+    $("menuGrid").innerHTML = `<p class="muted">Bu kategoride henüz ürün yok.</p>`;
+    return;
+  }
+  $("menuGrid").innerHTML = list.map((p) => `
+    <article class="card">
+      ${p.foto_url ? `<img class="card-img" src="${p.foto_url}" alt="${p.ad}" loading="lazy" />` : `<div class="card-img">${p.ad}</div>`}
+      <div class="card-body">
+        <div class="card-top">
+          <h3 class="card-title">${p.ad}</h3>
+          <span class="price">${Number(p.fiyat).toFixed(2)} TL</span>
+        </div>
+        <p class="muted">${p.aciklama || ""}</p>
+        <div class="card-actions">
+          <button class="btn-small" onclick="openComments(${p.id})">Yorumlar</button>
+          ${adminCreds ? `<button class="btn-danger" onclick="deleteProduct(${p.id})">Sil</button>` : ""}
+        </div>
+      </div>
+    </article>
+  `).join("");
+}
+
+function renderCategorySelect() {
+  $("productCategory").innerHTML = categories.map((c) => `<option value="${c.id}">${c.ad}</option>`).join("");
+}
+
+window.openComments = async (productId) => {
+  currentProductId = productId;
+  const p = products.find((x) => x.id === productId);
+  $("modalProductTitle").textContent = p ? p.ad : "Yorumlar";
+  $("modalProductDesc").textContent = p ? `${Number(p.fiyat).toFixed(2)} TL — ${p.aciklama || ""}` : "";
+  await loadComments(productId);
+  openModal("commentModal");
+};
+
+async function loadComments(productId) {
+  const { data } = await db.from("yorumlar").select("*").eq("urun_id", productId).order("id", { ascending: false });
+  const list = data || [];
+  $("commentsList").innerHTML = list.length
+    ? list.map((y) => `
+      <div class="comment-item">
+        <div class="comment-head">
+          <strong>${y.yazar}</strong>
+          <span>${"★".repeat(y.puan)} ${adminCreds ? `<button class="btn-danger" onclick="deleteComment(${y.id})">Sil</button>` : ""}</span>
+        </div>
+        <p>${y.icerik}</p>
+      </div>
+    `).join("")
+    : `<p class="muted">İlk yorumu sen bırak!</p>`;
+}
+
+$("commentForm").onsubmit = async (e) => {
+  e.preventDefault();
+  await db.from("yorumlar").insert({
+    urun_id: currentProductId,
+    yazar: $("commentAuthor").value.trim(),
+    puan: Number($("commentRating").value),
+    icerik: $("commentText").value.trim()
+  });
+  e.target.reset();
+  await loadComments(currentProductId);
+};
+
+window.deleteComment = async (id) => {
+  await db.rpc("yorum_sil", { p_kullanici: adminCreds.user, p_sifre: adminCreds.pass, p_id: id });
+  await loadComments(currentProductId);
+};
+
+function syncAdminUI() {
+  $("adminLoginView").classList.toggle("hidden", !!adminCreds);
+  $("adminPanelView").classList.toggle("hidden", !adminCreds);
+  $("openAdminBtn").textContent = adminCreds ? "Yönetim Paneli" : "Yönetici Girişi";
+}
+
+$("openAdminBtn").onclick = () => { syncAdminUI(); openModal("adminModal"); };
+
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const user = $("loginUser").value.trim();
+  const pass = $("loginPass").value;
+  $("loginError").textContent = "";
+  const { data, error } = await db.rpc("admin_giris", { p_kullanici: user, p_sifre: pass });
+  if (error || data !== true) {
+    $("loginError").textContent = "Kullanıcı adı veya şifre hatalı.";
+    return;
+  }
+  adminCreds = { user, pass };
+  sessionStorage.setItem("tabakcatal_admin", JSON.stringify(adminCreds));
+  e.target.reset();
+  syncAdminUI();
+  renderMenu();
+};
+
+$("logoutBtn").onclick = () => {
+  adminCreds = null;
+  sessionStorage.removeItem("tabakcatal_admin");
+  syncAdminUI();
+  renderMenu();
+  closeModal("adminModal");
+};
+
+$("categoryForm").onsubmit = async (e) => {
+  e.preventDefault();
+  await db.rpc("kategori_ekle", { p_kullanici: adminCreds.user, p_sifre: adminCreds.pass, p_ad: $("newCategoryName").value.trim() });
+  e.target.reset();
+  await loadMenu();
+};
+
+$("productForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("saveProductBtn");
+  btn.disabled = true;
+  $("adminStatus").textContent = "Fotoğraf Drive'a yükleniyor...";
+  try {
+    const file = $("productPhoto").files[0];
+    const fotoUrl = file ? await uploadToDrive(file) : "";
+    $("adminStatus").textContent = "Veritabanına kaydediliyor...";
+    const { error } = await db.rpc("urun_ekle", {
+      p_kullanici: adminCreds.user,
+      p_sifre: adminCreds.pass,
+      p_kategori_id: Number($("productCategory").value),
+      p_ad: $("productName").value.trim(),
+      p_aciklama: $("productDesc").value.trim(),
+      p_fiyat: Number($("productPrice").value),
+      p_foto_url: fotoUrl
+    });
+    if (error) throw error;
+    e.target.reset();
+    $("adminStatus").textContent = "Eklendi! Menü anında güncellendi.";
+    await loadMenu();
+  } catch (err) {
+    $("adminStatus").textContent = "Hata: " + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+window.deleteProduct = async (id) => {
+  if (!confirm("Bu ürün silinsin mi?")) return;
+  await db.rpc("urun_sil", { p_kullanici: adminCreds.user, p_sifre: adminCreds.pass, p_id: id });
+  await loadMenu();
+};
+
+// Başka cihazlarda da değişikliklerin anında görünmesi için Supabase Realtime
+db.channel("tabakcatal-live")
+  .on("postgres_changes", { event: "*", schema: "public", table: "urunler" }, () => loadMenu())
+  .on("postgres_changes", { event: "*", schema: "public", table: "kategoriler" }, () => loadMenu())
+  .on("postgres_changes", { event: "*", schema: "public", table: "yorumlar" }, () => {
+    if (currentProductId && !$("commentModal").classList.contains("hidden")) loadComments(currentProductId);
+  })
+  .subscribe();
+
+syncAdminUI();
+loadMenu();

@@ -1,0 +1,128 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TabakÇatal | Menü & Fiyat Listesi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Her açılış ve yenilemede çalışan animasyon -->
+  <div id="splash" class="splash">
+    <div class="splash-inner">
+      <div class="splash-ring"></div>
+      <h1 class="splash-title">TabakÇatal</h1>
+      <p class="splash-sub">tabakcatal.com • Taze lezzetler</p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a href="#" class="brand">Tabak<span>Çatal</span></a>
+    <nav class="nav-links">
+      <a href="#menu">Menü</a>
+      <a href="#iletisim">İletişim</a>
+      <button id="openAdminBtn" class="btn-outline">Yönetici Girişi</button>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <span class="hero-tag">tabakcatal.com • Güncel Menü</span>
+    <h2>Her tabakta özen,<br />her çatalda sıcaklık.</h2>
+    <p>Fiyat listemizi incele, ürünlerin altındaki kullanıcı yorumlarını oku veya kendi yorumunu paylaş.</p>
+  </section>
+
+  <main id="menu" class="container">
+    <div id="categoryTabs" class="tabs"></div>
+    <div id="menuGrid" class="grid"></div>
+  </main>
+
+  <!-- İletişim Bölümü -->
+  <section id="iletisim" class="container contact-section">
+    <div class="contact-card">
+      <h3>İletişim</h3>
+      <p class="muted">Sipariş, öneri veya masa rezervasyonu için bize ulaşabilirsiniz.</p>
+      <div class="contact-grid">
+        <div><strong>Adres</strong><span>Örnek Mahallesi, Lezzet Cad. No: 14, Konya</span></div>
+        <div><strong>Telefon</strong><span>0 (555) 000 00 00</span></div>
+        <div><strong>E-posta</strong><span>iletisim@tabakcatal.com</span></div>
+        <div><strong>Çalışma Saatleri</strong><span>Her gün 09:00 – 23:00</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>© 2026 TabakÇatal (tabakcatal.com) — Web Programlama Ödevi</p>
+  </footer>
+
+  <!-- Yorumlar Modalı -->
+  <div id="commentModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close-btn" data-close="commentModal">×</button>
+      <h3 id="modalProductTitle"></h3>
+      <p id="modalProductDesc" class="muted"></p>
+      <div id="commentsList" class="comments-list"></div>
+      <form id="commentForm" class="form-stack">
+        <input type="text" id="commentAuthor" placeholder="Adın" required />
+        <select id="commentRating">
+          <option value="5">★★★★★ (5)</option>
+          <option value="4">★★★★☆ (4)</option>
+          <option value="3">★★★☆☆ (3)</option>
+          <option value="2">★★☆☆☆ (2)</option>
+          <option value="1">★☆☆☆☆ (1)</option>
+        </select>
+        <textarea id="commentText" rows="2" placeholder="Yorumunu yaz..." required></textarea>
+        <button type="submit" class="btn-primary">Yorumu Gönder</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Yönetici Girişi & Panel Modalı -->
+  <div id="adminModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close-btn" data-close="adminModal">×</button>
+
+      <div id="adminLoginView">
+        <h3>TabakÇatal Yönetici Girişi</h3>
+        <form id="loginForm" class="form-stack">
+          <input type="text" id="loginUser" placeholder="Kullanıcı adı (melike.com)" required />
+          <input type="password" id="loginPass" placeholder="Şifre" required />
+          <button type="submit" class="btn-primary">Giriş Yap</button>
+          <p id="loginError" class="error-text"></p>
+        </form>
+      </div>
+
+      <div id="adminPanelView" class="hidden">
+        <div class="panel-head">
+          <h3>Yönetim Paneli (Melike)</h3>
+          <button id="logoutBtn" class="btn-small">Çıkış</button>
+        </div>
+
+        <form id="categoryForm" class="form-row">
+          <input type="text" id="newCategoryName" placeholder="Yeni kategori adı" required />
+          <button type="submit" class="btn-primary">Ekle</button>
+        </form>
+
+        <hr class="sep" />
+
+        <form id="productForm" class="form-stack">
+          <h4>Yeni Ürün Ekle</h4>
+          <select id="productCategory" required></select>
+          <input type="text" id="productName" placeholder="Ürün adı" required />
+          <input type="number" id="productPrice" step="0.01" placeholder="Fiyat (TL)" required />
+          <textarea id="productDesc" rows="2" placeholder="Kısa açıklama"></textarea>
+          <label class="file-label">Fotoğraf (sıkıştırılıp anında Google Drive'a kaydedilir):
+            <input type="file" id="productPhoto" accept="image/*" />
+          </label>
+          <button type="submit" id="saveProductBtn" class="btn-primary">Ürünü Kaydet</button>
+          <p id="adminStatus" class="muted"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
