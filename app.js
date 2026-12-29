@@ -9,7 +9,7 @@ let products = [];
 let selectedCategory = "all";
 let currentProductId = null;
 let reloadTimer = null;
-let adminCreds = JSON.parse(sessionStorage.getItem("tabakcatal_admin") || "null");
+let adminCreds = JSON.parse(localStorage.getItem("tabakcatal_admin") || "null");
 let likedIds = JSON.parse(localStorage.getItem("tabakcatal_likes") || "[]");
 const visitorId = sessionStorage.getItem("tc_vid") || ("v_" + Math.random().toString(36).slice(2, 10));
 sessionStorage.setItem("tc_vid", visitorId);
@@ -271,7 +271,7 @@ $("loginForm").onsubmit = async (e) => {
     return;
   }
   adminCreds = { user, pass };
-  sessionStorage.setItem("tabakcatal_admin", JSON.stringify(adminCreds));
+  localStorage.setItem("tabakcatal_admin", JSON.stringify(adminCreds));
   e.target.reset();
   syncAdminUI();
   renderMenu();
@@ -280,7 +280,7 @@ $("loginForm").onsubmit = async (e) => {
 
 $("logoutBtn").onclick = () => {
   adminCreds = null;
-  sessionStorage.removeItem("tabakcatal_admin");
+  localStorage.removeItem("tabakcatal_admin");
   syncAdminUI();
   renderMenu();
   closeModal("adminModal");
